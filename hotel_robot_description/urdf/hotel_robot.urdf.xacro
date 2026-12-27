@@ -17,6 +17,8 @@
   <xacro:property name="caster_radius" value="0.025"/>
   <xacro:property name="caster_mass"   value="0.2"/>
 
+  <xacro:arg name="simulation" default="false"/>
+
   <!-- Material Definitions -->
   <material name="dark_gray">
     <color rgba="0.2 0.2 0.2 1.0"/>
@@ -202,7 +204,13 @@
   <joint name="laser_joint" type="fixed">
     <parent link="base_link"/>
     <child link="laser_frame"/>
-    <origin xyz="0 0 0.20" rpy="0 0 0"/>
+    <!-- Keep the simulated scan plane above the solid chassis; physical mount remains unchanged. -->
+    <xacro:if value="$(arg simulation)">
+      <origin xyz="0.08 0 ${chassis_height + 0.06}" rpy="0 0 0"/>
+    </xacro:if>
+    <xacro:unless value="$(arg simulation)">
+      <origin xyz="0 0 0.20" rpy="0 0 0"/>
+    </xacro:unless>
   </joint>
 
   <!-- 2. IMU Sensor -->
@@ -330,7 +338,8 @@
       <max_wheel_torque>20.0</max_wheel_torque>
       <max_wheel_acceleration>1.0</max_wheel_acceleration>
       <publish_odom>true</publish_odom>
-      <publish_odom_tf>true</publish_odom_tf>
+      <!-- EKF owns odom -> base_footprint; do not publish a competing TF. -->
+      <publish_odom_tf>false</publish_odom_tf>
       <publish_wheel_tf>true</publish_wheel_tf>
       <odometry_frame>odom</odometry_frame>
       <robot_base_frame>base_footprint</robot_base_frame>
@@ -406,7 +415,7 @@
       </camera>
       <plugin name="ceiling_camera_controller" filename="libgazebo_ros_camera.so">
         <ros>
-          <remapping>~/image_raw:=ceiling_camera/image_raw</remapping>
+          <remapping>ceiling_camera/image_raw:=/ceiling_camera/image_raw</remapping>
         </ros>
         <camera_name>ceiling_camera</camera_name>
         <frame_name>ceiling_camera_link</frame_name>

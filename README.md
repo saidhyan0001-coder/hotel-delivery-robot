@@ -1,6 +1,6 @@
 # Autonomous Hotel Delivery Robot: ROS 2 System Architecture & Master Guide
 
-An end-to-end, production-grade ROS 2 system (compatible with **ROS 2 Humble & Jazzy**) for an **Autonomous Hotel Delivery Robot**. Features differential drive kinematics, 2D LiDAR SLAM, 3x Ultrasonic obstacle costmap layers, upward-facing AprilTag ceiling room verification, IMU sensor fusion (`robot_localization`), dynamic voice HRI via **Vapi AI Webhooks**, local on-device **TinyLlama / Ollama LLM fallback**, 3D **Gazebo simulation**, and an **Interactive 2D Desktop GUI Simulator**.
+A ROS 2 Humble development prototype for an **Autonomous Hotel Delivery Robot**. Features differential drive kinematics, 2D LiDAR SLAM, 3x Ultrasonic obstacle costmap layers, upward-facing AprilTag ceiling room verification, IMU sensor fusion (`robot_localization`), dynamic voice HRI via **Vapi AI Webhooks**, local on-device **TinyLlama / Ollama LLM fallback**, 3D **Gazebo simulation**, and an **Interactive 2D Desktop GUI Simulator**.
 
 ---
 
@@ -55,6 +55,7 @@ sudo apt install -y \
     ros-humble-nav2-amcl \
     ros-humble-nav2-bt-navigator \
     ros-humble-robot-localization \
+    ros-humble-slam-toolbox \
     ros-humble-gazebo-ros-pkgs \
     ros-humble-xacro \
     ros-humble-robot-state-publisher \
@@ -67,7 +68,7 @@ sudo apt install -y \
 ```bash
 pip3 install \
     smbus2 \
-    opencv-python \
+    opencv-contrib-python \
     numpy \
     aiohttp \
     requests \
@@ -157,13 +158,44 @@ python3 standalone_sim_runner.py
 ```
 
 ### Option C: 3D Gazebo Simulation (Linux ROS 2)
-Launches 3D Gazebo hotel corridor world (`hotel_corridor.world`), spawns URDF robot entity, EKF sensor fusion, AprilTag perception, Vapi bridge, and Nav2 stack:
+Launches the Gazebo Classic hotel corridor world, robot model, EKF, SLAM Toolbox (mapping and localization), simulated camera subscriber, Vapi bridge and Nav2 on ROS 2 Humble:
 ```bash
 ros2 launch hotel_robot_navigation gazebo_simulation.launch.py
+# Headless:
+ros2 launch hotel_robot_navigation gazebo_simulation.launch.py gui:=false
 ```
 
+In a second terminal, source Humble and your workspace and verify the running
+simulation before sending a navigation goal:
+```bash
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+ros2 topic echo /scan --once --qos-reliability best_effort
+ros2 topic echo /odometry/filtered --once
+ros2 topic echo /map --once --qos-durability transient_local
+ros2 run tf2_ros tf2_echo map base_footprint
+# Stop tf2_echo with Ctrl+C, then confirm the planner and action server are active.
+ros2 lifecycle get /planner_server
+ros2 action info /navigate_to_pose
+```
+
+Once the robot is localized in the simulated corridor and the map shows a clear
+path, use RViz's Nav2 Goal tool or the following **simulation-only** action
+goal (one metre forward from the initial map origin):
+```bash
+ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
+  "{pose: {header: {frame_id: map}, pose: {position: {x: 1.0, y: 0.0}, orientation: {w: 1.0}}}}" --feedback
+```
+
+The EKF should be the sole publisher of `odom → base_footprint`, and SLAM Toolbox
+should publish `map → odom` and `/map`. No static fake map transform is used.
+The standalone 2D runner is a visualization, not a Nav2 test. The Gazebo world
+does not yet include actual AprilTag textures; an end-to-end room-verification
+test still requires adding those tags and testing against captured images.
+This configuration is not a certification of physical robot readiness.
+
 ### Option D: Physical Robot Hardware Launch (Raspberry Pi)
-Brings up live L298N motor drivers, encoders, HC-SR04 rangefinders, IMU, AprilTag detector, Vapi bridge, and Nav2 on real hardware:
+The hardware launch loads the drivers, EKF, SLAM Toolbox and Nav2. It also requires a separate, correctly configured physical LiDAR driver publishing `/scan`; verify sensor frames, odometry calibration and collision safety separately before commanding movement. No real-hardware validation is implied:
 ```bash
 ros2 launch hotel_robot_navigation robot_system.launch.py
 ```

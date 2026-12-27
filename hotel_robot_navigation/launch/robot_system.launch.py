@@ -10,9 +10,11 @@ def generate_launch_description():
     pkg_description = get_package_share_directory('hotel_robot_description')
     pkg_navigation = get_package_share_directory('hotel_robot_navigation')
     pkg_nav2 = get_package_share_directory('nav2_bringup')
+    pkg_slam = get_package_share_directory('slam_toolbox')
 
     nav2_params_file = os.path.join(pkg_navigation, 'config', 'nav2_params.yaml')
     ekf_params_file = os.path.join(pkg_navigation, 'config', 'ekf.yaml')
+    slam_params_file = os.path.join(pkg_navigation, 'config', 'slam.yaml')
 
     # Launch Arguments
     use_sim_time = LaunchConfiguration('use_sim_time', default='false')
@@ -29,7 +31,7 @@ def generate_launch_description():
         package='hotel_robot_hardware',
         executable='motor_encoder_driver_node',
         output='screen',
-        parameters=[{'use_sim_time': use_sim_time}]
+        parameters=[{'use_sim_time': use_sim_time, 'publish_tf': False}]
     )
 
     node_ultrasonic_driver = Node(
@@ -72,6 +74,17 @@ def generate_launch_description():
     )
 
     # 6. Nav2 Stack Bringup
+    # SLAM publishes /map and map -> odom using the scan and EKF TF.
+    launch_slam = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(pkg_slam, 'launch', 'online_async_launch.py')
+        ),
+        launch_arguments={
+            'use_sim_time': use_sim_time,
+            'slam_params_file': slam_params_file,
+        }.items()
+    )
+
     launch_nav2 = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(pkg_nav2, 'launch', 'navigation_launch.py')
@@ -92,5 +105,6 @@ def generate_launch_description():
         node_ekf,
         node_apriltag,
         node_vapi_bridge,
+        launch_slam,
         launch_nav2
     ])
