@@ -11,6 +11,8 @@ from std_msgs.msg import String
 
 from hotel_robot_perception.room_verification import RoomVerifier
 from .workflow import Registry, DeliveryWorkflow
+from .intake import RequestIntake
+from hotel_robot_interfaces.srv import SubmitDelivery
 
 
 class TaskNode(Node):
@@ -26,6 +28,8 @@ class TaskNode(Node):
         if not self.get_parameter('simulation_only').value or not self.get_parameter('use_sim_time').value:
             raise RuntimeError("Experimental task manager is restricted to simulation")
         self.workflow = DeliveryWorkflow(Registry.load(self.get_parameter('registry_file').value))
+        self.intake = RequestIntake(self.workflow)
+        self.create_service(SubmitDelivery, '/delivery/submit', self.on_submit)
         self.pub = self.create_publisher(String, '/delivery/status', 10)
         self.create_subscription(String, '/delivery/request', self.on_request, 10)
         self.create_subscription(String, '/delivery/operator_event', self.on_operator_event, 10)
@@ -55,6 +59,14 @@ class TaskNode(Node):
             self.publish('Confirm interpreted request')
         except (ValueError, TypeError, KeyError) as exc:
             self.publish(str(exc))
+
+    def on_submit(self, request, response):
+        accepted, message, is_new = self.intake.submit(request.request_id, request.request_json, self.now())
+        response.accepted, response.message = accepted, message
+        if is_new:
+            self.retries = 0
+            self.publish('Confirm interpreted request')
+        return response
 
     def on_operator_event(self, msg):
         # Deliberate operator events only. Navigation and verification events are internal.

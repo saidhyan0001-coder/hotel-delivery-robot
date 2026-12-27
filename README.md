@@ -9,7 +9,7 @@ Phase 2 engineering project (2026–27), Robotics & Automation, JSS Academy of T
 | Design | CAD envelope approximately 138 mm wide × 178 mm deep × 192 mm high; assembled two-tier MDF four-wheel mobile prototype | Four-wheel skid-steer Gazebo model; model geometry is illustrative, not a measured physical prototype |
 | AprilTag | 36h11 tag decoding visualization (IDs 0–23) | Forward camera detector, calibrated range and consecutive-frame acceptance rule; door trials still pending |
 | Simulation | Hotel-like Gazebo world, teleoperated map and costmap visualizations | Cartographer 2D + EKF + Nav2 configurations; saved-map AMCL mode; actual navigation goal and quantitative measurements still pending |
-| Integration | Proposed architecture and mobile base movement | Experimental local text interpretation and simulation-only task manager; real voice, guest notification, secure handoff, elevator use, and complete physical delivery not validated |
+| Integration | Proposed architecture and mobile base movement | Local LLM, optional Vapi cloud voice, guest web application and simulation-only task manager; real voice, guest notification, secure handoff, elevator use, and complete physical delivery not validated |
 
 The report describes several **proposed** subsystems, not completed tests. This repository contains development implementations of those designs. No autonomous physical navigation, real-door verification success rate, voice accuracy, latency, payload, or elevator results are claimed. See [report traceability](docs/report-alignment.md) and [hardware notes](docs/hardware.md).
 
@@ -31,7 +31,8 @@ flowchart LR
   A -->|/tag_detections| D[Delivery task manager - experimental]
   R[Room registry] --> A
   R --> D
-  V[Confirmed text intent - TinyLlama optional] --> D
+  G[Guest app / Vapi voice] --> V[Structured preview / optional TinyLlama]
+  V -->|Confirmed, validated intake| D
   D -->|NavigateToPose| N
   N -->|/cmd_vel| B[Four-wheel simulated base]
 ```
@@ -92,7 +93,15 @@ The detector uses the forward-facing camera and the 36h11 dictionary. It publish
 
 The experimental task manager is disabled by default. It validates intent/room/item/quantity, waits for explicit request confirmation and loading, sends Nav2 goals and verifies the expected tag over consecutive nearby frames before entering pickup. Missing/mismatched/ambiguous or uncalibrated tags cannot authorize handoff. A bounded retry escalates to staff and triggers a return attempt. No real lock, speaker, messaging, elevator or other release actuator is controlled. See [integration setup and tests](docs/integration.md).
 
-TinyLlama is an **optional local text interpreter prototype**; the speech-to-text engine is not selected and no voice performance has been measured. Vapi/webhook code and standalone 2D visualizers are retained as legacy demos, not used by the report-aligned default launch. The separate Lumina web application is preserved under `lumina/` and is not a hotel robot subsystem.
+The integrated **HotelBot guest application** provides manual ordering and optional local TinyLlama text interpretation plus Vapi speech-to-text, conversational LLM and text-to-speech (configured externally). Voice and app submit only validated requests through the ROS 2 intake service; staff must confirm and load before the simulator moves. The new Vapi endpoint replaces the previous direct Nav2 dispatch. Real cloud credentials, speech performance and physical motion remain unverified. Standalone 2D visualizers are legacy demos, not secure public webhooks. The separate Lumina app remains unrelated.
+
+To preview the frontend without ROS or Vapi credentials:
+
+```bash
+python3 scripts/run_guest_preview.py
+```
+
+Open the local URL and enter the temporary token. The demo uses synthetic rooms and is strictly preview-only. See [complete voice, LLM and guest-app setup](docs/voice-and-guest-app.md) for Vapi function configuration, build and launch options, and how to connect the simulation task manager.
 
 ## Physical prototype
 

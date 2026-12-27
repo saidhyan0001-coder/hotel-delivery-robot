@@ -1,0 +1,7 @@
+# Idempotency identifier; opaque to the workflow.
+string request_id
+# JSON object containing exactly intent, room, item and quantity.
+string request_json
+---
+bool accepted
+string message

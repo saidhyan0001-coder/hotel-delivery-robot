@@ -1,5 +1,5 @@
 from setuptools import setup
-import os
+from glob import glob
 
 package_name = 'vapi_llm_interface'
 
@@ -10,12 +10,14 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
+        ('share/' + package_name + '/config', glob('config/*')),
+        ('share/' + package_name + '/web', glob('web/*')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='Hotel Robot Team',
     maintainer_email='dev@hotelrobot.com',
-    description='Vapi AI Webhook Bridge and Local Edge TinyLlama Interface for ROS 2 Nav2 Action Dispatching',
+    description='Authenticated Vapi voice ordering and TinyLlama request validation',
     license='Apache-2.0',
     tests_require=['pytest'],
     entry_points={

@@ -28,3 +28,7 @@ The independent report specifies no experimentally established thresholds. The p
 ## Subsequent hardware clarification
 
 The team subsequently confirmed Raspberry Pi SBC, ESP32 MCU connected to ultrasound and MPU, USB camera, YDLIDAR, four Johnson motors and motor drivers. See [hardware stack](hardware.md) for the new integration profile and limits. This is additional team-provided hardware context, not measured Phase 2 performance.
+
+## Subsequent LLM and guest application clarification
+
+The optional Vapi voice tools, local TinyLlama structured interpreter, and browser guest kiosk now share validated intake and staff gates. See [voice and app integration](voice-and-guest-app.md); no live cloud, model, ROS or physical benchmarks are claimed.

@@ -30,6 +30,7 @@
   <exec_depend>hotel_robot_hardware</exec_depend>
   <exec_depend>hotel_robot_perception</exec_depend>
   <exec_depend>hotel_robot_delivery</exec_depend>
+  <exec_depend>vapi_llm_interface</exec_depend>
   <exec_depend>usb_cam</exec_depend>
   <!-- Official YDLIDAR source driver is installed in a separate hardware overlay. -->
 

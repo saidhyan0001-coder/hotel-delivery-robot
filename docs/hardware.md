@@ -141,3 +141,7 @@ Optional **planning-only Nav2**: enable_navigation:=true physical_nav2_params:=/
 ## Verification boundary
 
 Static and pure-Python tests check configuration, serial decoding and motor mixing. ESP32 firmware, USB devices, GPIO, Pi platform dependencies, physical scan odometry, Nav2 and autonomous actuation require real-board tests. No encoder hardware, measured navigation accuracy, or fully working autonomous robot is claimed. The report's ₹21,910 estimate is not a verified receipt total.
+
+## Voice and guest application on the Pi
+
+The Pi can additionally host the loopback guest UI and authenticated Vapi bridge with optional Ollama TinyLlama. The physical launch permits only previews, not task dispatch or motor commands; see [voice and guest app setup](voice-and-guest-app.md). Local model performance and network connectivity remain to be tested.

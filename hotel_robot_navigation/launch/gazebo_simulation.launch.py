@@ -3,6 +3,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument
 from launch.conditions import IfCondition
+from launch_ros.parameter_descriptions import ParameterValue
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -97,7 +98,24 @@ def generate_launch_description():
                      'registry_file': LaunchConfiguration('registry_file')}],
     )
 
+    node_voice_bridge = Node(
+        package='vapi_llm_interface', executable='vapi_ros_bridge_node', output='screen',
+        condition=IfCondition(LaunchConfiguration('enable_voice')),
+        parameters=[{'use_sim_time': use_sim_time,
+                     'allow_submission': ParameterValue(LaunchConfiguration('enable_demo_tasks'), value_type=bool),
+                     'registry_file': LaunchConfiguration('registry_file'),
+                     'webhook_port': ParameterValue(LaunchConfiguration('voice_port'), value_type=int),
+                     'ollama_model': LaunchConfiguration('ollama_model'),
+                     'enable_guest_app': ParameterValue(LaunchConfiguration('enable_guest_app'), value_type=bool),
+                     'guest_app_port': ParameterValue(LaunchConfiguration('guest_app_port'), value_type=int)}],
+    )
+
     return LaunchDescription([
+        DeclareLaunchArgument('enable_voice', default_value='false'),
+        DeclareLaunchArgument('enable_guest_app', default_value='false'),
+        DeclareLaunchArgument('guest_app_port', default_value='8081'),
+        DeclareLaunchArgument('voice_port', default_value='8080'),
+        DeclareLaunchArgument('ollama_model', default_value='tinyllama'),
         DeclareLaunchArgument('enable_demo_tasks', default_value='false'),
         DeclareLaunchArgument('world', default_value=default_world_file),
         DeclareLaunchArgument('mapping_mode', default_value='cartographer', choices=['cartographer', 'slam_toolbox', 'localization']),
@@ -111,6 +129,7 @@ def generate_launch_description():
         node_ekf,
         node_apriltag,
         node_task_manager,
+        node_voice_bridge,
         launch_slam,
         launch_nav2
     ])

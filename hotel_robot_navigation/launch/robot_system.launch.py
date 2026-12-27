@@ -10,6 +10,7 @@ from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 def configuration(context):
     def value(name):
@@ -52,6 +53,8 @@ def generate_launch_description():
         'registry_file': os.path.join(config, 'room_registry.example.json'),
         'measured_urdf': '', 'commissioned_hardware': 'false',
         'enable_mapping': 'false', 'enable_navigation': 'false',
+        'enable_voice': 'false', 'voice_port': '8080', 'ollama_model': 'tinyllama',
+        'enable_guest_app': 'false', 'guest_app_port': '8081',
         'physical_nav2_params': '', 'enable_motors': 'false', 'motor_config': '',
     }
     return LaunchDescription([
@@ -85,6 +88,13 @@ def generate_launch_description():
             condition=IfCondition(arg('enable_navigation')),
             launch_arguments={'use_sim_time': 'false', 'params_file': arg('physical_nav2_params'),
                               'autostart': 'true'}.items()),
+        Node(package='vapi_llm_interface', executable='vapi_ros_bridge_node',
+             output='screen', condition=IfCondition(arg('enable_voice')),
+             parameters=[{'use_sim_time': False, 'allow_submission': False,
+                          'registry_file': arg('registry_file'), 'ollama_model': arg('ollama_model'),
+                          'webhook_port': ParameterValue(arg('voice_port'), value_type=int),
+                          'enable_guest_app': ParameterValue(arg('enable_guest_app'), value_type=bool),
+                          'guest_app_port': ParameterValue(arg('guest_app_port'), value_type=int)}]),
         # Nav2 /cmd_vel does NOT reach motor hardware in this commissioning launch.
         Node(package='hotel_robot_hardware', executable='four_motor_driver',
              output='screen', condition=IfCondition(arg('enable_motors')),

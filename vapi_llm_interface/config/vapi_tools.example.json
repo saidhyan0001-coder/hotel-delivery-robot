@@ -1,0 +1,95 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "prepare_delivery",
+      "description": "Validate a single explicitly requested room/item/quantity and return an order preview. Never submit or move the robot.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "description": "Exact room name given by caller, e.g. Room 101"
+          },
+          "item": {
+            "type": "string",
+            "description": "Exact permitted item name"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "room",
+          "item",
+          "quantity"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "server": {
+      "url": "https://YOUR-HTTPS-ENDPOINT/vapi_webhook",
+      "credentialId": "YOUR-VAPI-CREDENTIAL-ID",
+      "timeoutSeconds": 30
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "interpret_delivery",
+      "description": "Ask the local TinyLlama model to interpret a short verbatim guest request. Returns a preview or clarification error.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "transcript": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "transcript"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "server": {
+      "url": "https://YOUR-HTTPS-ENDPOINT/vapi_webhook",
+      "credentialId": "YOUR-VAPI-CREDENTIAL-ID",
+      "timeoutSeconds": 30
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "submit_delivery",
+      "description": "Submit a previously prepared preview only after guest explicitly confirms the readback. Staff confirmation is still required.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "preview_token": {
+            "type": "string",
+            "description": "Opaque token from successful prepare or interpret tool"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "preview_token",
+          "confirmed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "server": {
+      "url": "https://YOUR-HTTPS-ENDPOINT/vapi_webhook",
+      "credentialId": "YOUR-VAPI-CREDENTIAL-ID",
+      "timeoutSeconds": 30
+    }
+  }
+]
