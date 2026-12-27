@@ -1,39 +1,22 @@
-# Architecture Document: Lumina AI
+# Report-aligned architecture
 
-## 1. System Overview
-Lumina AI follows a standard modern full-stack web architecture with a separation between the client interface and the secure server backend that communicates with the AI Provider and Database.
+The four objectives are Design, AprilTag room verification, Simulation, and Integration. See the [README](README.md) for the architecture diagram and reproducible development steps, and [Phase 2 traceability](docs/report-alignment.md) for what is demonstrated versus planned.
 
-## 2. Technology Stack
-- **Frontend Framework**: Next.js (App Router)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS & Framer Motion (for animations)
-- **UI Components**: Radix UI primitives or shadcn/ui for accessible, premium components
-- **Backend**: Next.js API Routes (Server Actions / Route Handlers)
-- **Database**: PostgreSQL
-- **ORM**: Prisma
-- **Authentication**: NextAuth.js (Auth.js) for secure session management and credential/OAuth handling.
-- **AI SDK**: Vercel AI SDK for handling streaming responses seamlessly.
+## ROS 2 interfaces
 
-## 3. Data Flow
-1. **User Action**: User sends a message via the UI.
-2. **Backend Request**: The frontend makes a POST request to a Next.js API route (`/api/chat`).
-3. **Authentication Check**: The API route verifies the user's session.
-4. **Database Save (User Message)**: The user's message is persisted to PostgreSQL via Prisma.
-5. **AI Provider Call**: The backend securely calls the AI Provider (e.g., OpenAI, Anthropic, or Gemini) using the server-side API key.
-6. **Streaming Response**: The AI Provider streams the response back to the Next.js backend, which forwards the stream to the frontend using the Vercel AI SDK (`streamText` or `StreamingTextResponse`).
-7. **Database Save (AI Message)**: Once the stream completes, the final assistant message is saved to the database.
+| Interface | Producer → consumer | Purpose |
+| --- | --- | --- |
+| /scan | LiDAR → Cartographer and Nav2 costmaps | Range stream |
+| /odom, /imu/data_raw | Base and IMU → EKF | Motion inputs |
+| /odometry/filtered | EKF → Cartographer, Nav2 | Fused motion estimate |
+| /tf | EKF and selected mapper/localizer → consumers | map → odom → base_footprint → sensor transforms |
+| /map | Cartographer occupancy grid / SLAM Toolbox / map server → costmaps | Occupancy grid |
+| /front_camera/image_raw, /front_camera/camera_info | Camera → detector | Images and calibrated projection |
+| /tag_detections | Detector → experimental task manager | Per-frame JSON with ID and calibrated distance |
+| /delivery/request | Confirmable typed request → experimental task manager | Structured intent only |
+| /delivery/operator_event | Staff → task manager | Confirm, loaded, picked_up, cancel pre-dispatch, status |
+| /delivery/status | Task manager → operator | State and transition history (simulation only) |
+| NavigateToPose | Task manager → Nav2 | Simulation navigation goal |
+| /cmd_vel | Nav2 → simulated base | Velocity command |
 
-## 4. Database Schema (Prisma)
-- **User**: `id`, `email`, `passwordHash`, `createdAt`, `updatedAt`
-- **Conversation**: `id`, `userId` (relation to User), `title`, `createdAt`, `updatedAt`
-- **Message**: `id`, `conversationId` (relation to Conversation), `role` (enum: user, assistant, system), `content`, `createdAt`
-
-## 5. Security Architecture
-- **API Keys**: Stored in `.env` and only accessed server-side.
-- **Passwords**: Hashed using bcrypt.
-- **Data Access**: Users can only fetch and mutate conversations and messages tied to their own `userId`.
-- **Input Validation**: using Zod for API endpoints.
-
-## 6. Deployment
-- **Hosting**: Vercel (recommended for Next.js and streaming support) or a standard Node.js server.
-- **Database**: Supabase, Neon, or local Postgres.
+A conceptual ROS room-lookup service, speech pipeline, durable audit logging, guest notification channel, and multi-floor transfer are future work. The current registry is shared directly as a configuration file, not a remote service. No LLM has access to velocity commands. See [integration](docs/integration.md).

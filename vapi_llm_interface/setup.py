@@ -8,11 +8,11 @@ setup(
     version='1.0.0',
     packages=[package_name],
     data_files=[
-        ('share/ament_index/resource_index/packages', ['resource/' + package_name] if os.path.exists('resource/' + package_name) else []),
+        ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
     ],
     install_requires=['setuptools'],
-    zip_safe=true,
+    zip_safe=True,
     maintainer='Hotel Robot Team',
     maintainer_email='dev@hotelrobot.com',
     description='Vapi AI Webhook Bridge and Local Edge TinyLlama Interface for ROS 2 Nav2 Action Dispatching',

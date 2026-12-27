@@ -1,7 +1,8 @@
 import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument, ExecuteProcess
+from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -13,25 +14,27 @@ def generate_launch_description():
     pkg_gazebo_ros = get_package_share_directory('gazebo_ros')
     pkg_nav2 = get_package_share_directory('nav2_bringup')
 
-    world_file = os.path.join(pkg_navigation, 'worlds', 'hotel_corridor.world')
+    default_world_file = os.path.join(pkg_navigation, 'worlds', 'hotel_lounge.world')
+    world_file = LaunchConfiguration('world')
     nav2_params_file = os.path.join(pkg_navigation, 'config', 'nav2_params.yaml')
     ekf_params_file = os.path.join(pkg_navigation, 'config', 'ekf.yaml')
 
     # Parse URDF/Xacro
     xacro_file = os.path.join(pkg_description, 'urdf', 'hotel_robot.urdf.xacro')
-    doc = xacro.parse(open(xacro_file))
-    xacro.process_doc(doc)
-    robot_description_config = doc.toxml()
+    robot_description_config = xacro.process_file(
+        xacro_file, mappings={'simulation': 'true'}
+    ).toxml()
 
     # Launch Configurations
     use_sim_time = LaunchConfiguration('use_sim_time', default='true')
+    gui = LaunchConfiguration('gui')
 
     # 1. Gazebo Server & Client
     launch_gazebo = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(pkg_gazebo_ros, 'launch', 'gazebo.launch.py')
         ),
-        launch_arguments={'world': world_file}.items()
+        launch_arguments={'world': world_file, 'gui': gui}.items()
     )
 
     # 2. Robot State Publisher Node
@@ -59,23 +62,23 @@ def generate_launch_description():
         parameters=[ekf_params_file, {'use_sim_time': use_sim_time}]
     )
 
-    # 5. Ceiling AprilTag Perception Node
+    # 5. Door AprilTag Perception Node
     node_apriltag = Node(
         package='hotel_robot_perception',
-        executable='ceiling_apriltag_detector',
+        executable='door_apriltag_detector',
         output='screen',
-        parameters=[{'use_sim_time': use_sim_time}]
-    )
-
-    # 6. Vapi AI & LLM Interface Node
-    node_vapi_bridge = Node(
-        package='vapi_llm_interface',
-        executable='vapi_ros_bridge_node',
-        output='screen',
-        parameters=[{'use_sim_time': use_sim_time}]
+        parameters=[{'use_sim_time': use_sim_time, 'image_topic': '/front_camera/image_raw', 'camera_info_topic': '/front_camera/camera_info', 'registry_file': LaunchConfiguration('registry_file')}]
     )
 
     # 7. Nav2 Stack Bringup
+    # Report-aligned default: Cartographer; alternatives mutually exclusive.
+    launch_slam = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(pkg_navigation, 'launch', 'mapping_or_localization.launch.py')),
+        launch_arguments={'use_sim_time': use_sim_time,
+                          'mapping_mode': LaunchConfiguration('mapping_mode'),
+                          'map': LaunchConfiguration('map')}.items()
+    )
+
     launch_nav2 = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(pkg_nav2, 'launch', 'navigation_launch.py')
@@ -87,13 +90,27 @@ def generate_launch_description():
         }.items()
     )
 
+    node_task_manager = Node(
+        package='hotel_robot_delivery', executable='delivery_task_manager', output='screen',
+        condition=IfCondition(LaunchConfiguration('enable_demo_tasks')),
+        parameters=[{'use_sim_time': use_sim_time, 'simulation_only': True,
+                     'registry_file': LaunchConfiguration('registry_file')}],
+    )
+
     return LaunchDescription([
+        DeclareLaunchArgument('enable_demo_tasks', default_value='false'),
+        DeclareLaunchArgument('world', default_value=default_world_file),
+        DeclareLaunchArgument('mapping_mode', default_value='cartographer', choices=['cartographer', 'slam_toolbox', 'localization']),
+        DeclareLaunchArgument('map', default_value=''),
+        DeclareLaunchArgument('registry_file', default_value=os.path.join(pkg_navigation, 'config', 'room_registry.example.json')),
         DeclareLaunchArgument('use_sim_time', default_value='true', description='Use Gazebo sim time'),
+        DeclareLaunchArgument('gui', default_value='true', description='Start Gazebo client window'),
         launch_gazebo,
         node_robot_state_publisher,
         node_spawn_entity,
         node_ekf,
         node_apriltag,
-        node_vapi_bridge,
+        node_task_manager,
+        launch_slam,
         launch_nav2
     ])

@@ -1,243 +1,107 @@
-# Autonomous Hotel Delivery Robot: ROS 2 System Architecture & Master Guide
+# Design and Development of a ROS-Based Hotel Delivery Robot
 
-An end-to-end, production-grade ROS 2 system (compatible with **ROS 2 Humble & Jazzy**) for an **Autonomous Hotel Delivery Robot**. Features differential drive kinematics, 2D LiDAR SLAM, 3x Ultrasonic obstacle costmap layers, upward-facing AprilTag ceiling room verification, IMU sensor fusion (`robot_localization`), dynamic voice HRI via **Vapi AI Webhooks**, local on-device **TinyLlama / Ollama LLM fallback**, 3D **Gazebo simulation**, and an **Interactive 2D Desktop GUI Simulator**.
+Phase 2 engineering project (2026–27), Robotics & Automation, JSS Academy of Technical Education, Bengaluru. The goal is to transport small hotel amenities between a service desk and guest rooms, using ROS 2, a mobile base, LiDAR mapping, indoor navigation and independent AprilTag destination verification.
 
----
+## What the Phase 2 report establishes
 
-## 📋 Table of Contents
-1. [Prerequisites & System Installation (Start to End)](#1-prerequisites--system-installation-start-to-end)
-2. [Hardware Architecture & Wiring Reference](#2-hardware-architecture--wiring-reference)
-3. [Workspace Setup & Building](#3-workspace-setup--building)
-4. [One-Click Automated Builder & Launcher](#4-one-click-automated-builder--launcher)
-5. [Execution Commands (Simulations & Hardware)](#5-execution-commands-simulations--hardware)
-6. [Individual Node Launch Commands](#6-individual-node-launch-commands)
-7. [Voice Intent Webhook & LLM Testing (curl)](#7-voice-intent-webhook--llm-testing-curl)
-8. [ROS 2 Verification & Inspection Commands](#8-ros-2-verification--inspection-commands)
+| Objective | Demonstrated in Phase 2 evidence | Development code in this repository / remaining work |
+| --- | --- | --- |
+| Design | CAD envelope approximately 138 mm wide × 178 mm deep × 192 mm high; assembled two-tier MDF four-wheel mobile prototype | Four-wheel skid-steer Gazebo model; model geometry is illustrative, not a measured physical prototype |
+| AprilTag | 36h11 tag decoding visualization (IDs 0–23) | Forward camera detector, calibrated range and consecutive-frame acceptance rule; door trials still pending |
+| Simulation | Hotel-like Gazebo world, teleoperated map and costmap visualizations | Cartographer 2D + EKF + Nav2 configurations; saved-map AMCL mode; actual navigation goal and quantitative measurements still pending |
+| Integration | Proposed architecture and mobile base movement | Experimental local text interpretation and simulation-only task manager; real voice, guest notification, secure handoff, elevator use, and complete physical delivery not validated |
 
----
+The report describes several **proposed** subsystems, not completed tests. This repository contains development implementations of those designs. No autonomous physical navigation, real-door verification success rate, voice accuracy, latency, payload, or elevator results are claimed. See [report traceability](docs/report-alignment.md) and [hardware notes](docs/hardware.md).
 
-## 1. Prerequisites & System Installation (Start to End)
+## Architecture
 
-Follow these step-by-step terminal commands on a fresh **Ubuntu 22.04 LTS (Jammy)** installation (Raspberry Pi 4/5 or PC):
-
-### Step 1.1: System Updates & Essential Tools
-```bash
-sudo apt update && sudo apt upgrade -y
-sudo apt install -y curl gnupg lsb-release git python3-pip
+```mermaid
+flowchart LR
+  L[2D LiDAR /scan] --> C[Cartographer]
+  O[Wheel odometry /odom] --> E[EKF]
+  I[IMU /imu/data_raw] --> E
+  E -->|/odometry/filtered| C
+  E -->|odom to base_footprint| T[TF tree]
+  C -->|map to odom| T
+  C -->|/map| N[Nav2]
+  L --> N
+  U[Two front ultrasonic sensors] --> N
+  T --> N
+  F[Front camera and calibration] --> A[AprilTag 36h11]
+  A -->|/tag_detections| D[Delivery task manager - experimental]
+  R[Room registry] --> A
+  R --> D
+  V[Confirmed text intent - TinyLlama optional] --> D
+  D -->|NavigateToPose| N
+  N -->|/cmd_vel| B[Four-wheel simulated base]
 ```
 
-### Step 1.2: Install ROS 2 Humble Desktop
-```bash
-# Add ROS 2 GPG Key
-sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg
+Use exactly one `map → odom` source. EKF publishes `odom → base_footprint`; robot state publisher supplies the body and sensor transforms. Cartographer is the report-aligned mapping backend, SLAM Toolbox is an alternative, and AMCL is the saved-map localization mode.
 
-# Add ROS 2 Repository to Sources List
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
+## Build and run the simulation
 
-# Update Package Index
-sudo apt update
-
-# Install ROS 2 Humble Desktop & Build Utilities
-sudo apt install -y \
-    ros-humble-desktop \
-    python3-colcon-common-extensions \
-    python3-rosdep
-```
-
-### Step 1.3: Install System & ROS 2 Package Dependencies
-```bash
-sudo apt install -y \
-    ros-humble-nav2-bringup \
-    ros-humble-nav2-costmap-2d \
-    ros-humble-nav2-planner \
-    ros-humble-nav2-controller \
-    ros-humble-nav2-dwb-controller \
-    ros-humble-nav2-amcl \
-    ros-humble-nav2-bt-navigator \
-    ros-humble-robot-localization \
-    ros-humble-gazebo-ros-pkgs \
-    ros-humble-xacro \
-    ros-humble-robot-state-publisher \
-    ros-humble-joint-state-publisher \
-    ros-humble-cv-bridge \
-    ros-humble-vision-opencv
-```
-
-### Step 1.4: Install Python Libraries & Drivers
-```bash
-pip3 install \
-    smbus2 \
-    opencv-python \
-    numpy \
-    aiohttp \
-    requests \
-    pupil-apriltags \
-    RPi.GPIO \
-    gpiozero
-```
-
-### Step 1.5: Environment Auto-Sourcing Configuration
-```bash
-echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc
-source ~/.bashrc
-```
-
----
-
-## 2. Hardware Architecture & Wiring Reference
-
-### Differential Drive Kinematics Parameters
-- **Chassis Footprint:** $0.35\,\text{m} \times 0.35\,\text{m} \times 0.80\,\text{m}$
-- **Wheel Radius ($R$):** $0.05\,\text{m}$ ($10\,\text{cm}$ diameter)
-- **Track Width ($L$):** $0.30\,\text{m}$ (Distance between drive wheel contact points)
-- **Differential Kinematics Equations:**
-  $$\omega_R = \frac{v + \omega \cdot \frac{L}{2}}{R}, \quad \omega_L = \frac{v - \omega \cdot \frac{L}{2}}{R}$$
-
-### L298N Dual H-Bridge Motor Driver (BCM GPIO Pins)
-- **Left Motor:** `ENA` -> GPIO 12 (PWM), `IN1` -> GPIO 5, `IN2` -> GPIO 6
-- **Right Motor:** `ENB` -> GPIO 13 (PWM), `IN3` -> GPIO 13, `IN4` -> GPIO 19
-
-### Quadrature Encoders (BCM GPIO Pins)
-- **Left Wheel Encoder:** Phase A -> GPIO 17, Phase B -> GPIO 27
-- **Right Wheel Encoder:** Phase A -> GPIO 22, Phase B -> GPIO 23
-
-### HC-SR04 Ultrasonic Sensors (BCM GPIO Pins)
-- **Front-Left:** Trigger -> GPIO 5, Echo -> GPIO 6 (`ultrasonic_fl_link`)
-- **Front-Center:** Trigger -> GPIO 13, Echo -> GPIO 19 (`ultrasonic_fc_link`)
-- **Front-Right:** Trigger -> GPIO 26, Echo -> GPIO 21 (`ultrasonic_fr_link`)
-
-### MPU6050 / BNO055 IMU Sensor (I2C Bus 1)
-- `SDA` -> GPIO 2, `SCL` -> GPIO 3 (I2C Address `0x68`)
-
-### Cameras & LiDAR
-- **2D LiDAR Scanner:** Mounted at $z=0.20\,\text{m}$ height (`laser_frame`), USB `/dev/ttyUSB0`
-- **Ceiling AprilTag Camera:** Upward-facing USB camera `/dev/video0` (`ceiling_camera_link`)
-
----
-
-## 3. Workspace Setup & Building
+Ubuntu 22.04, ROS 2 Humble, Gazebo Classic. Install ROS 2 according to the [official Humble instructions](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html), then:
 
 ```bash
-# 1. Clone Workspace Repository
+sudo apt install -y ros-humble-nav2-bringup ros-humble-robot-localization \
+  ros-humble-cartographer-ros ros-humble-slam-toolbox \
+  ros-humble-gazebo-ros-pkgs ros-humble-xacro ros-humble-robot-state-publisher \
+  ros-humble-joint-state-publisher ros-humble-cv-bridge python3-opencv \
+  python3-numpy python3-colcon-common-extensions python3-rosdep
 git clone https://github.com/saidhyan0001-coder/hotel-delivery-robot.git
 cd hotel-delivery-robot
-
-# 2. Build Workspace with colcon
+source /opt/ros/humble/setup.bash
 colcon build --symlink-install
-
-# 3. Source Workspace Overlay
 source install/setup.bash
-```
-
----
-
-## 4. One-Click Automated Builder & Launcher
-
-For effortless building and execution on Linux, run our interactive automated bash script:
-
-```bash
-chmod +x run_ros2_humble.sh
-./run_ros2_humble.sh
-```
-
----
-
-## 5. Execution Commands (Simulations & Hardware)
-
-### Option A: Interactive 2D Desktop GUI Simulator (Cross-Platform / Windows / Linux)
-Launches top-down 2D floorplan visualizer with animated LiDAR rays, ultrasonic beams, and click-to-dispatch voice goal buttons:
-```bash
-python3 gui_sim_runner.py
-```
-
-### Option B: Standalone Console Test Runner
-Runs differential drive kinematics integration, Vapi AI webhook server, and Nav2 goal execution in pure Python:
-```bash
-python3 standalone_sim_runner.py
-```
-
-### Option C: 3D Gazebo Simulation (Linux ROS 2)
-Launches 3D Gazebo hotel corridor world (`hotel_corridor.world`), spawns URDF robot entity, EKF sensor fusion, AprilTag perception, Vapi bridge, and Nav2 stack:
-```bash
 ros2 launch hotel_robot_navigation gazebo_simulation.launch.py
 ```
 
-### Option D: Physical Robot Hardware Launch (Raspberry Pi)
-Brings up live L298N motor drivers, encoders, HC-SR04 rangefinders, IMU, AprilTag detector, Vapi bridge, and Nav2 on real hardware:
-```bash
-ros2 launch hotel_robot_navigation robot_system.launch.py
-```
-
----
-
-## 6. Individual Node Launch Commands
+The wrapper `bash run_ros2_humble.sh` also supports simulation. The following are alternatives, not simultaneous mapping nodes:
 
 ```bash
-# 1. Robot Description (State Publisher + URDF)
-ros2 launch hotel_robot_description description.launch.py
-
-# 2. Motor & Encoder Hardware Driver Node
-ros2 run hotel_robot_hardware motor_encoder_driver_node
-
-# 3. 3x HC-SR04 Ultrasonic Sensor Driver Node
-ros2 run hotel_robot_hardware ultrasonic_driver_node
-
-# 4. MPU6050 IMU Driver Node
-ros2 run hotel_robot_hardware mpu6050_imu_node
-
-# 5. Ceiling AprilTag Perception Node
-ros2 run hotel_robot_perception ceiling_apriltag_detector
-
-# 6. Vapi AI Webhook Bridge & Local LLM Node
-ros2 run vapi_llm_interface vapi_ros_bridge_node
+# Headless simulation:
+ros2 launch hotel_robot_navigation gazebo_simulation.launch.py gui:=false
+# Alternative backend:
+ros2 launch hotel_robot_navigation gazebo_simulation.launch.py mapping_mode:=slam_toolbox
+# After teleoperated mapping, save an occupancy grid:
+ros2 run nav2_map_server map_saver_cli -f ~/hotel_floor_1
+# Stop the mapping session before launching localization on a saved map.
+ros2 launch hotel_robot_navigation gazebo_simulation.launch.py mapping_mode:=localization map:=$HOME/hotel_floor_1.yaml
 ```
 
----
+Initialize AMCL's pose in RViz before sending goals when using a saved map.
 
-## 7. Voice Intent Webhook & LLM Testing (curl)
+### Verification (simulation only)
 
-### 1. Primary Vapi AI Voice Webhook Request (Target: Room 304)
-```bash
-curl -X POST http://localhost:8080/vapi_webhook \
-     -H "Content-Type: application/json" \
-     -d '{"message": {"intent": "deliver", "parameters": {"room": "Room 304"}}}'
-```
-
-### 2. Secondary Offline Voice Prompt Request (TinyLlama / Ollama Fallback)
-```bash
-curl -X POST http://localhost:8080/voice_prompt \
-     -H "Content-Type: application/json" \
-     -d '{"text": "Please bring extra towels to Room 302"}'
-```
-
-### 3. Query Real-Time Robot Status & Distance Remaining
-```bash
-curl http://localhost:8080/status
-```
-
----
-
-## 8. ROS 2 Verification & Inspection Commands
+Use separate sourced terminals:
 
 ```bash
-# Check Active ROS 2 Topics
-ros2 topic list
-
-# Inspect Odometry Output
-ros2 topic echo /odom
-
-# Inspect LiDAR Scan Data
-ros2 topic echo /scan
-
-# Inspect Front-Center Ultrasonic Range Sensor
-ros2 topic echo /ultrasonic/front_center
-
-# Inspect IMU Raw Acceleration & Gyroscope
-ros2 topic echo /imu/data_raw
-
-# Inspect Ceiling AprilTag Detected Room
-ros2 topic echo /apriltag/detected_room
-
-# Call Room Arrival Verification Service
-ros2 service call /verify_room_arrival std_srvs/srv/Trigger
+ros2 topic echo /scan --once --qos-reliability best_effort
+ros2 topic echo /odometry/filtered --once
+ros2 topic echo /map --once --qos-durability transient_local
+ros2 run tf2_ros tf2_echo map base_footprint
+ros2 lifecycle get /planner_server
+ros2 action info /navigate_to_pose
 ```
+
+Only after checking the map and pose, try a nearby clear waypoint in RViz using Nav2 Goal. Do not infer successful navigation from a costmap screenshot alone. Record the actual action result, time, path length and clearance. The default report-inspired lounge includes boundary walls, partition, sofas, armchairs and tables; the original simplified corridor world remains available via the world launch argument. Neither file is the exact photographed scene, so the original assets and calibration must be supplied to reproduce the report figures.
+
+## AprilTag and integration
+
+The detector uses the forward-facing camera and the 36h11 dictionary. It publishes per-frame detections to `/tag_detections`; range is unknown without matching camera intrinsics and a measured tag size. An inactive [room registry template](hotel_robot_navigation/config/room_registry.example.json) is provided. Do not activate a room before surveying its pose and assigning a real tag.
+
+The experimental task manager is disabled by default. It validates intent/room/item/quantity, waits for explicit request confirmation and loading, sends Nav2 goals and verifies the expected tag over consecutive nearby frames before entering pickup. Missing/mismatched/ambiguous or uncalibrated tags cannot authorize handoff. A bounded retry escalates to staff and triggers a return attempt. No real lock, speaker, messaging, elevator or other release actuator is controlled. See [integration setup and tests](docs/integration.md).
+
+TinyLlama is an **optional local text interpreter prototype**; the speech-to-text engine is not selected and no voice performance has been measured. Vapi/webhook code and standalone 2D visualizers are retained as legacy demos, not used by the report-aligned default launch. The separate Lumina web application is preserved under `lumina/` and is not a hotel robot subsystem.
+
+## Physical prototype
+
+Hardware deployment requires documented motor driver wiring, sensor interfaces, camera calibration, measured wheel geometry, validated safety procedures and a working emergency stop. Existing GPIO drivers are experimental and their hard-coded pin assignments are not the team's confirmed wiring. The physical launch is gated; do **not** use it as-is with the prototype. See [hardware architecture](docs/hardware.md).
+
+## Development verification
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+The static regression and pure workflow tests do not require ROS 2. Live ROS 2 Humble/Gazebo, physical testing, model-inference benchmarking and quantitative results remain separate, required verification steps.

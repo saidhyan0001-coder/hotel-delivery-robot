@@ -4,8 +4,9 @@
 # ==============================================================================
 
 set -e
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-GREEN='\030[0;32m'
+GREEN='\033[0;32m'
 BLUE='\033[0;34m'
 YELLOW='\033[1;33m'
 RED='\033[0;31m'
@@ -19,18 +20,15 @@ echo -e "${BLUE}================================================================
 if [ -f "/opt/ros/humble/setup.bash" ]; then
     echo -e "${GREEN}[1/4] Sourcing ROS 2 Humble installation...${NC}"
     source /opt/ros/humble/setup.bash
-elif [ -f "/opt/ros/jazzy/setup.bash" ]; then
-    echo -e "${GREEN}[1/4] Sourcing ROS 2 Jazzy installation...${NC}"
-    source /opt/ros/jazzy/setup.bash
 else
-    echo -e "${RED}[ERROR] ROS 2 setup.bash not found in /opt/ros/humble or /opt/ros/jazzy.${NC}"
+    echo -e "${RED}[ERROR] ROS 2 setup.bash not found in /opt/ros/humble.${NC}"
     echo -e "${YELLOW}Please install ROS 2 Humble Desktop first: sudo apt install ros-humble-desktop${NC}"
     exit 1
 fi
 
 # 2. Install System & ROS 2 Dependencies
 echo -e "${GREEN}[2/4] Verifying & installing ROS 2 dependencies...${NC}"
-sudo apt update -qq || true
+sudo apt update -qq
 sudo apt install -y \
     ros-humble-nav2-bringup \
     ros-humble-nav2-costmap-2d \
@@ -38,14 +36,16 @@ sudo apt install -y \
     ros-humble-nav2-controller \
     ros-humble-nav2-dwb-controller \
     ros-humble-robot-localization \
+    ros-humble-slam-toolbox \
+    ros-humble-cartographer-ros \
+    ros-humble-cv-bridge \
+    python3-opencv \
     ros-humble-gazebo-ros-pkgs \
     ros-humble-xacro \
     ros-humble-robot-state-publisher \
     ros-humble-joint-state-publisher \
     python3-colcon-common-extensions \
-    python3-pip
-
-pip3 install smbus2 opencv-python numpy aiohttp --quiet || true
+    python3-smbus
 
 # 3. Build Workspace with colcon
 echo -e "${GREEN}[3/4] Building workspace packages using colcon...${NC}"
@@ -60,8 +60,8 @@ echo -e "${GREEN}             BUILD COMPLETED SUCCESSFULLY! READY TO LAUNCH     
 echo -e "${GREEN}======================================================================${NC}"
 
 echo -e "\nChoose launch mode:"
-echo -e "  1) Launch 3D Gazebo Simulation (hotel_corridor.world + Nav2 + Vapi Bridge)"
-echo -e "  2) Launch Physical Robot Hardware (L298N + Encoders + Ultrasonic + Nav2)"
+echo -e "  1) Launch 3D Gazebo Simulation (hotel_lounge.world + Cartographer + Nav2)"
+echo -e "  2) Physical robot commissioning (disabled until verified)"
 echo -e "  3) Run 2D Desktop Interactive GUI Simulator (Python/Tkinter)"
 echo -e "  4) Exit"
 
@@ -74,7 +74,7 @@ case $choice in
         ;;
     2)
         echo -e "${BLUE}Launching Physical Robot Hardware System...${NC}"
-        ros2 launch hotel_robot_navigation robot_system.launch.py
+        echo "Physical hardware requires manual commissioning; see docs/hardware.md."
         ;;
     3)
         echo -e "${BLUE}Launching 2D Desktop GUI Simulator...${NC}"

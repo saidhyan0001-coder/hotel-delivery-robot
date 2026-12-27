@@ -9,6 +9,15 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>gazebo_ros</exec_depend>
+  <exec_depend>gazebo_plugins</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>cartographer_ros</exec_depend>
+  <exec_depend>nav2_map_server</exec_depend>
   <exec_depend>nav2_bringup</exec_depend>
   <exec_depend>nav2_amcl</exec_depend>
   <exec_depend>nav2_controller</exec_depend>
@@ -20,7 +29,7 @@
   <exec_depend>hotel_robot_description</exec_depend>
   <exec_depend>hotel_robot_hardware</exec_depend>
   <exec_depend>hotel_robot_perception</exec_depend>
-  <exec_depend>vapi_llm_interface</exec_depend>
+  <exec_depend>hotel_robot_delivery</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>
