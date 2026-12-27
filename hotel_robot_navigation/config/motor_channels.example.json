@@ -1,0 +1,37 @@
+{
+  "commissioned": false,
+  "interface": "pwm_in1_in2",
+  "track_m": null,
+  "measured_max_speed_mps": null,
+  "max_duty": 0.2,
+  "channels": [
+    {
+      "wheel": "fl",
+      "enable": 12,
+      "in1": 5,
+      "in2": 6,
+      "invert": false
+    },
+    {
+      "wheel": "rl",
+      "enable": 13,
+      "in1": 16,
+      "in2": 20,
+      "invert": false
+    },
+    {
+      "wheel": "fr",
+      "enable": 18,
+      "in1": 23,
+      "in2": 24,
+      "invert": false
+    },
+    {
+      "wheel": "rr",
+      "enable": 19,
+      "in1": 25,
+      "in2": 26,
+      "invert": false
+    }
+  ]
+}

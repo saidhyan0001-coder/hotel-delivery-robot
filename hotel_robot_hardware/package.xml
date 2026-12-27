@@ -3,7 +3,7 @@
 <package format="3">
   <name>hotel_robot_hardware</name>
   <version>1.0.0</version>
-  <description>Low-level ROS 2 hardware drivers for L298N motors, encoders, ultrasonic sensors, and IMU</description>
+  <description>ESP32 serial sensor bridge and optional four-motor hardware integration</description>
   <maintainer email="dev@hotelrobot.com">Hotel Robot Team</maintainer>
   <license>Apache-2.0</license>
 
@@ -14,6 +14,7 @@
   <depend>tf2_ros</depend>
   <depend>std_msgs</depend>
 
+  <exec_depend>python3-serial</exec_depend>
   <export>
     <build_type>ament_python</build_type>
   </export>

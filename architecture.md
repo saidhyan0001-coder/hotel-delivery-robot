@@ -2,7 +2,7 @@
 
 The four objectives are Design, AprilTag room verification, Simulation, and Integration. See the [README](README.md) for the architecture diagram and reproducible development steps, and [Phase 2 traceability](docs/report-alignment.md) for what is demonstrated versus planned.
 
-## ROS 2 interfaces
+## Simulation ROS 2 interfaces
 
 | Interface | Producer → consumer | Purpose |
 | --- | --- | --- |
@@ -20,3 +20,8 @@ The four objectives are Design, AprilTag room verification, Simulation, and Inte
 | /cmd_vel | Nav2 → simulated base | Velocity command |
 
 A conceptual ROS room-lookup service, speech pipeline, durable audit logging, guest notification channel, and multi-floor transfer are future work. The current registry is shared directly as a configuration file, not a remote service. No LLM has access to velocity commands. See [integration](docs/integration.md).
+
+
+## Physical interfaces
+
+The Raspberry Pi is the main ROS 2 SBC. The ESP32 MCU publishes ultrasonic and raw MPU telemetry over USB serial; the Pi runs the [ESP32 sensor bridge](hotel_robot_hardware/hotel_robot_hardware/esp32_sensor_bridge.py), USB camera and official YDLIDAR SDK/driver. Cartographer uses laser-only scan matching because the normal Johnson motors have no confirmed encoders. Its local odom TF is the input to the experimental scan-derived odometry publisher, not the simulated EKF. Physical Nav2 planning requires a measured URDF and calibrated Nav2 config. Its /cmd_vel is isolated from the optional four-channel bench driver, which receives only /manual_cmd_vel. Details and actual commissioning requirements are in [physical hardware documentation](docs/hardware.md).

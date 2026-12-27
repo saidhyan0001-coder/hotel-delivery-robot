@@ -96,7 +96,7 @@ TinyLlama is an **optional local text interpreter prototype**; the speech-to-tex
 
 ## Physical prototype
 
-Hardware deployment requires documented motor driver wiring, sensor interfaces, camera calibration, measured wheel geometry, validated safety procedures and a working emergency stop. Existing GPIO drivers are experimental and their hard-coded pin assignments are not the team's confirmed wiring. The physical launch is gated; do **not** use it as-is with the prototype. See [hardware architecture](docs/hardware.md).
+The confirmed hardware stack is Raspberry Pi SBC + ESP32 sensor microcontroller, YDLIDAR (X2 profile), top-mounted USB camera, two ultrasonic modules, MPU sensor, and four Johnson geared DC motors with motor-driver boards. No wheel encoders were confirmed. This repository now includes the official YDLIDAR Humble installation script/config, ESP32 sensor firmware reference and ROS 2 serial bridge, USB camera launch, scan-derived localization/odometry development profile, and a separately gated four-motor reference driver. Sensor-only bringup is the default; physical navigation planning and motor commissioning are separate opt-ins. See the complete [hardware stack, wiring boundaries, topic flow and deployment guide](docs/hardware.md). Actual pins, driver type and dimensions must be checked on the prototype; live hardware validation remains pending.
 
 ## Development verification
 

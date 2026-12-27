@@ -74,7 +74,7 @@ case $choice in
         ;;
     2)
         echo -e "${BLUE}Launching Physical Robot Hardware System...${NC}"
-        echo "Physical hardware requires manual commissioning; see docs/hardware.md."
+        echo "Physical sensor-only bringup: install the YDLIDAR overlay and usb_cam, then use robot_system.launch.py with actual device paths. See docs/hardware.md."
         ;;
     3)
         echo -e "${BLUE}Launching 2D Desktop GUI Simulator...${NC}"

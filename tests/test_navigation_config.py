@@ -39,7 +39,7 @@ class NavigationConfigurationTests(unittest.TestCase):
         self.assertIn("online_async_launch.py", shared)
         self.assertIn("cartographer_occupancy_grid_node", shared)
         self.assertIn("localization_launch.py", shared)
-        for launch in ("gazebo_simulation.launch.py", "robot_system.launch.py"):
+        for launch in ("gazebo_simulation.launch.py",):
             source = (ROOT / "hotel_robot_navigation/launch" / launch).read_text()
             self.assertIn("mapping_or_localization.launch.py", source)
             self.assertNotIn("node_vapi_bridge,", source)

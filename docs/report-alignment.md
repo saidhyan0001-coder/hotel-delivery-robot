@@ -24,3 +24,7 @@ This is an original technical summary of the supplied Phase 2 report, without pu
 | Physical prototype | Supervised motor/sensor commissioning, measured payload and runtime, safe stop checks |
 
 The independent report specifies no experimentally established thresholds. The prototype code's example values are provisional and must be validated, not cited as report results.
+
+## Subsequent hardware clarification
+
+The team subsequently confirmed Raspberry Pi SBC, ESP32 MCU connected to ultrasound and MPU, USB camera, YDLIDAR, four Johnson motors and motor drivers. See [hardware stack](hardware.md) for the new integration profile and limits. This is additional team-provided hardware context, not measured Phase 2 performance.
