@@ -2,6 +2,50 @@
 
 Phase 2 engineering project (2026–27), Robotics & Automation, JSS Academy of Technical Education, Bengaluru. The goal is to transport small hotel amenities between a service desk and guest rooms, using ROS 2, a mobile base, LiDAR mapping, indoor navigation and independent AprilTag destination verification.
 
+## Our physical robot
+
+<p align="center">
+  <img src="docs/images/physical-robot-front.jpg" alt="Actual assembled four-wheel HotelBot prototype with a top-mounted LiDAR, USB webcam and LCD" width="310" />
+</p>
+
+<p align="center"><em>The team's real assembled hotel delivery robot, photographed during Phase 2.</em></p>
+
+The physical prototype uses a Raspberry Pi SBC, an ESP32 sensor microcontroller, four Johnson DC motors with motor-driver boards, YDLIDAR, a USB webcam, and two ultrasonic sensors. The following are original project photos and screenshots extracted from the team report, not generated illustrations.
+
+## Project gallery
+
+### Mechanical design and hardware
+
+| CAD model | Assembled prototype |
+| :---: | :---: |
+| ![Original CAD drawing showing the front, side, rear and isometric views](docs/images/cad-drawing.jpg) | ![Open electronics bay and closed front of the actual assembled robot](docs/images/physical-robot-open-and-closed.jpg) |
+| Phase 2 CAD drawing; the 138 × 178 × 192 mm envelope is the CAD model, not a measured physical build. | Four-wheel MDF prototype, open and closed views. |
+
+| Electronics bay | Sensor and status hardware |
+| :---: | :---: |
+| ![Open robot electronics bay, visible computing and power components, and wiring](docs/images/electronics-bay.jpg) | ![Rotating LiDAR, LCD status display and front ultrasonic modules](docs/images/lidar-lcd-ultrasonic.jpg) |
+| Actual internal layout and wiring as photographed; exact pinout remains a proposed reference in the hardware guide. | Top-mounted LiDAR, LCD and lower front ultrasonic sensors. |
+
+### ROS 2 simulation, mapping and perception
+
+![Gazebo hotel-like simulation with RViz partial occupancy map and keyboard control](docs/images/gazebo-rviz-mapping.jpg)
+
+*Phase 2 Gazebo and RViz screenshot: the occupancy map was produced during teleoperated exploration.*
+
+![RViz costmap and corresponding Gazebo lounge view](docs/images/gazebo-rviz-costmaps.jpg)
+
+*Phase 2 costmap visualizations show obstacles and inflation regions; quantitative navigation testing is still pending.*
+
+<p align="center"><img src="docs/images/apriltag-36h11-detection.jpg" alt="AprilTag 36h11 visualization displaying decoded IDs 0–23 and colored overlays" width="600" /></p>
+
+*AprilTag 36h11 marker decoding visualization (IDs 0–23). It demonstrates tag detection, not validated delivery at a real door.*
+
+![Two frames showing the real robot at different positions on an indoor floor](docs/images/prototype-motion-frames.jpg)
+
+*Two frames from a prototype motion clip; the control mode is not established, so this is not a claim of autonomous navigation.*
+
+[Image sources and evidence notes](docs/images/README.md).
+
 ## What the Phase 2 report establishes
 
 | Objective | Demonstrated in Phase 2 evidence | Development code in this repository / remaining work |
