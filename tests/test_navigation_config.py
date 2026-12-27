@@ -32,9 +32,17 @@ class NavigationConfigurationTests(unittest.TestCase):
         self.assertEqual(len(ekf["imu0_config"]), 15)
         urdf = ET.parse(ROOT / "hotel_robot_description/urdf/hotel_robot.urdf.xacro")
         self.assertEqual(urdf.find(".//plugin[@name='diff_drive_controller']/publish_odom_tf").text, "false")
+        cartographer = (config_dir / "cartographer_2d.lua").read_text()
+        self.assertIn('published_frame = "odom"', cartographer)
+        self.assertIn('provide_odom_frame = false', cartographer)
+        shared = (ROOT / "hotel_robot_navigation/launch/mapping_or_localization.launch.py").read_text()
+        self.assertIn("online_async_launch.py", shared)
+        self.assertIn("cartographer_occupancy_grid_node", shared)
+        self.assertIn("localization_launch.py", shared)
         for launch in ("gazebo_simulation.launch.py", "robot_system.launch.py"):
             source = (ROOT / "hotel_robot_navigation/launch" / launch).read_text()
-            self.assertIn("online_async_launch.py", source)
+            self.assertIn("mapping_or_localization.launch.py", source)
+            self.assertNotIn("node_vapi_bridge,", source)
             self.assertIn("launch_slam,", source)
 
     def test_humble_navigation_server_config(self):
@@ -47,7 +55,7 @@ class NavigationConfigurationTests(unittest.TestCase):
         self.assertEqual(bt["odom_topic"], "/odometry/filtered")
 
     def test_ament_python_resources(self):
-        for pkg in ("hotel_robot_hardware", "hotel_robot_perception", "vapi_llm_interface"):
+        for pkg in ("hotel_robot_hardware", "hotel_robot_perception", "hotel_robot_delivery", "vapi_llm_interface"):
             self.assertTrue((ROOT / pkg / "resource" / pkg).is_file())
             tree = ast.parse((ROOT / pkg / "setup.py").read_text())
             setup = next(n for n in ast.walk(tree) if isinstance(n, ast.Call)

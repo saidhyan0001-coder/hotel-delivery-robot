@@ -3,7 +3,7 @@
 <package format="3">
   <name>hotel_robot_perception</name>
   <version>1.0.0</version>
-  <description>Perception nodes for ceiling AprilTag detection and room verification</description>
+  <description>Perception nodes for door AprilTag detection and room verification</description>
   <maintainer email="dev@hotelrobot.com">Hotel Robot Team</maintainer>
   <license>Apache-2.0</license>
 
@@ -12,6 +12,8 @@
   <depend>std_msgs</depend>
   <depend>std_srvs</depend>
   <depend>cv_bridge</depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
 
   <export>
     <build_type>ament_python</build_type>

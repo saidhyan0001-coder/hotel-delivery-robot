@@ -1,0 +1,11 @@
+{
+  "_note": "Illustrative only. Survey each approach pose, assign unique 36h11 tag IDs, and measure tag size; do not activate unsurveyed rooms.",
+  "floor": 1,
+  "items": ["towel", "toiletries", "water", "packed food", "parcel"],
+  "rooms": [
+    {"name": "Room 101", "floor": 1, "tag_id": null, "tag_size_m": null, "pose": null, "active": false},
+    {"name": "Room 102", "floor": 1, "tag_id": null, "tag_size_m": null, "pose": null, "active": false},
+    {"name": "Room 201", "floor": 2, "tag_id": null, "tag_size_m": null, "pose": null, "active": false}
+  ],
+  "service_desk_pose": null
+}

@@ -37,6 +37,7 @@ sudo apt install -y \
     ros-humble-nav2-dwb-controller \
     ros-humble-robot-localization \
     ros-humble-slam-toolbox \
+    ros-humble-cartographer-ros \
     ros-humble-cv-bridge \
     python3-opencv \
     ros-humble-gazebo-ros-pkgs \
@@ -59,8 +60,8 @@ echo -e "${GREEN}             BUILD COMPLETED SUCCESSFULLY! READY TO LAUNCH     
 echo -e "${GREEN}======================================================================${NC}"
 
 echo -e "\nChoose launch mode:"
-echo -e "  1) Launch 3D Gazebo Simulation (hotel_corridor.world + Nav2 + Vapi Bridge)"
-echo -e "  2) Launch Physical Robot Hardware (L298N + Encoders + Ultrasonic + Nav2)"
+echo -e "  1) Launch 3D Gazebo Simulation (hotel_lounge.world + Cartographer + Nav2)"
+echo -e "  2) Physical robot commissioning (disabled until verified)"
 echo -e "  3) Run 2D Desktop Interactive GUI Simulator (Python/Tkinter)"
 echo -e "  4) Exit"
 
@@ -73,7 +74,7 @@ case $choice in
         ;;
     2)
         echo -e "${BLUE}Launching Physical Robot Hardware System...${NC}"
-        ros2 launch hotel_robot_navigation robot_system.launch.py
+        echo "Physical hardware requires manual commissioning; see docs/hardware.md."
         ;;
     3)
         echo -e "${BLUE}Launching 2D Desktop GUI Simulator...${NC}"
