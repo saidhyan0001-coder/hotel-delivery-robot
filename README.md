@@ -10,7 +10,7 @@
 
 *Final-year Robotics & Automation project · JSS Academy of Technical Education, Bengaluru*
 
-[Architecture](architecture.md) · [Setup](docs/quickstart.md) · [Hardware](docs/hardware.md) · [Voice & App](docs/voice-and-guest-app.md) · [Full gallery](docs/images/README.md)
+[Live guest app](https://project-major-tau.vercel.app/) · [Frontend source](https://github.com/saidhyan0001-coder/project-major) · [Architecture](architecture.md) · [Setup](docs/quickstart.md) · [Hardware](docs/hardware.md) · [Voice & App](docs/voice-and-guest-app.md) · [Full gallery](docs/images/README.md)
 
 </div>
 
@@ -26,6 +26,12 @@ HotelBot is a four-wheel skid-steer indoor delivery platform designed for hotel 
 | **Navigation** | Nav2 behavior trees, global planning, DWB local control, layered costmaps and obstacle inflation |
 | **AI & HRI** | Vapi speech interface, optional local TinyLlama via Ollama, JSON schema validation and responsive HotelBot guest kiosk |
 | **Orchestration** | ROS 2 service intake, request confirmation, Nav2 action dispatch, independent room verification and fault escalation in simulation |
+
+## Live guest ordering demo
+
+[**Open The Willow — Hotel Room Service ↗**](https://project-major-tau.vercel.app/)
+
+The companion [React/TypeScript + FastAPI application](https://github.com/saidhyan0001-coder/project-major) provides a server-priced menu, cart and explicit order confirmation, browser voice/text ordering, and private-token order tracking. Its public deployment uses a mock conversation provider and temporary storage; it is a UI/API demonstration, not a live robot dispatch endpoint. The ROS 2-connected local guest kiosk, TinyLlama and optional Vapi integration remain documented in [Voice & App](docs/voice-and-guest-app.md).
 
 ## Architecture
 
