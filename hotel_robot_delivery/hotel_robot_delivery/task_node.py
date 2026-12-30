@@ -27,6 +27,7 @@ class TaskNode(Node):
         self.declare_parameter('verification_timeout_s', 15.0)
         self.declare_parameter('pickup_timeout_s', 30.0)
         self.declare_parameter('maximum_retries', 1)
+        self.declare_parameter('enable_navigation_deadline', False)
         self.declare_parameter('navigation_timeout_s', 120.0)
         if not self.get_parameter('simulation_only').value or not self.get_parameter('use_sim_time').value:
             raise RuntimeError("Experimental task manager is restricted to simulation")
@@ -40,7 +41,9 @@ class TaskNode(Node):
         self.client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
         self.create_timer(0.25, self.check_timeout)
         from rclpy.clock import Clock, ClockType
-        self.goal_watch = GoalWatch(self.get_parameter('navigation_timeout_s').value)
+        deadline = (self.get_parameter('navigation_timeout_s').value
+                    if self.get_parameter('enable_navigation_deadline').value else None)
+        self.goal_watch = GoalWatch(deadline)
         self.goal_handle = None
         self.create_timer(0.1, self.check_navigation_timeout, clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.verifier = None

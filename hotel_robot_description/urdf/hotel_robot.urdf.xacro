@@ -17,6 +17,7 @@
   <xacro:property name="wheelbase" value="0.24"/>
 
   <xacro:arg name="simulation" default="false"/>
+  <xacro:arg name="guarded_velocity" default="false"/>
 
   <!-- Material Definitions -->
   <material name="dark_gray">
@@ -289,8 +290,13 @@
     <plugin name="diff_drive_controller" filename="libgazebo_ros_diff_drive.so">
       <ros>
         <namespace>/</namespace>
-        <!-- All normal simulation commands pass the final guard; physical motor launch is separate. -->
-        <remapping>cmd_vel:=/cmd_vel_guarded</remapping>
+        <!-- Preserve the original route unless the experimental simulation guard is selected. -->
+        <xacro:if value="$(arg guarded_velocity)">
+          <remapping>cmd_vel:=/cmd_vel_guarded</remapping>
+        </xacro:if>
+        <xacro:unless value="$(arg guarded_velocity)">
+          <remapping>cmd_vel:=cmd_vel</remapping>
+        </xacro:unless>
         <remapping>odom:=odom</remapping>
       </ros>
       <update_rate>50</update_rate>

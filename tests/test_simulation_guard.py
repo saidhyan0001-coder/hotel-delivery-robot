@@ -41,11 +41,18 @@ class SimulationGuardTest(unittest.TestCase):
 
     def test_simulation_route_not_physical(self):
         p = ROOT / 'hotel_robot_description/urdf/hotel_robot.urdf.xacro'
-        remaps = ET.parse(p).findall(".//plugin[@name='diff_drive_controller']/ros/remapping")
-        self.assertIn('cmd_vel:=/cmd_vel_guarded', [r.text for r in remaps])
+        xml = ET.parse(p)
+        ns = {'xacro': 'http://www.ros.org/wiki/xacro'}
+        ros = xml.find(".//plugin[@name='diff_drive_controller']/ros")
+        self.assertEqual(xml.find("xacro:arg[@name='guarded_velocity']", ns).get('default'), 'false')
+        self.assertEqual(ros.find("xacro:if/remapping", ns).text, 'cmd_vel:=/cmd_vel_guarded')
+        self.assertEqual(ros.find("xacro:unless/remapping", ns).text, 'cmd_vel:=cmd_vel')
         sim = (ROOT / 'hotel_robot_navigation/launch/gazebo_simulation.launch.py').read_text()
         physical = (ROOT / 'hotel_robot_navigation/launch/robot_system.launch.py').read_text()
         self.assertIn("executable='simulation_velocity_guard'", sim)
+        self.assertIn("DeclareLaunchArgument('enable_sim_guard', default_value='false'", sim)
+        self.assertIn("DeclareLaunchArgument('enable_navigation_deadline', default_value='false'", sim)
+        self.assertIn("condition=IfCondition(enable_sim_guard)", sim)
         self.assertNotIn('simulation_velocity_guard', physical)
         self.assertIn("'command_topic': '/manual_cmd_vel'", physical)
 

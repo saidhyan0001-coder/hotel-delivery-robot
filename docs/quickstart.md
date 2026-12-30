@@ -35,7 +35,13 @@ Initialize AMCL's pose in RViz before sending goals when using a saved map.
 
 ### Simulation motion command guard
 
-The simulation launch starts a final velocity filter by default: Nav2 or
+The default simulation launch keeps its existing velocity route unchanged. Enable the experimental filter explicitly:
+
+```bash
+ros2 launch hotel_robot_navigation gazebo_simulation.launch.py enable_sim_guard:=true
+```
+
+In this mode, Nav2 or
 teleop publishes `/cmd_vel`; the guard alone supplies the Gazebo plugin's
 `/cmd_vel_guarded` topic. Use `/cmd_vel` when teleoperating and do not send
 commands directly to the guarded output. The filter bounds linear/angular
@@ -47,7 +53,7 @@ objects below the scan plane, catch unauthorized publishers to the output
 topic, or guarantee safety if the ROS process or simulator itself fails.
 The launch requests shutdown if the guard exits.
 
-Inspect the output with `ros2 topic echo /cmd_vel_guarded` in a simulation
+When the guard is enabled, inspect the output with `ros2 topic echo /cmd_vel_guarded` in a simulation
 terminal; the live acceptance test is to compare the requested and guarded
 velocity before/after placing an obstacle in the scan plane and interrupting
 the LiDAR input. No real motor output is wired to this guard.
@@ -63,6 +69,7 @@ ros2 topic echo /map --once --qos-durability transient_local
 ros2 run tf2_ros tf2_echo map base_footprint
 ros2 lifecycle get /planner_server
 ros2 action info /navigate_to_pose
+# If enable_sim_guard:=true:
 ros2 topic info /cmd_vel_guarded -v
 ```
 

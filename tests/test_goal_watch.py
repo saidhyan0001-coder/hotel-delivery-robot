@@ -25,6 +25,12 @@ class GoalWatchTests(unittest.TestCase):
         self.assertFalse(watch.close(first))
         self.assertTrue(watch.accepts(second))
 
+    def test_deadline_is_opt_in(self):
+        watch = GoalWatch(None)
+        token = watch.start(0)
+        self.assertIsNone(watch.expired(10_000))
+        self.assertTrue(watch.accepts(token))
+
     def test_timeout_does_not_mark_delivery_or_return(self):
         for return_leg in (False, True):
             workflow = DeliveryWorkflow(active_registry())
