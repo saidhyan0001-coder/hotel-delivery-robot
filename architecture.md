@@ -18,7 +18,8 @@ The four objectives are Design, AprilTag room verification, Simulation, and Inte
 | /delivery/operator_event | Staff → task manager | Confirm, loaded, picked_up, cancel pre-dispatch, status |
 | /delivery/status | Task manager → operator | State and transition history (simulation only) |
 | NavigateToPose | Task manager → Nav2 | Simulation navigation goal |
-| /cmd_vel | Nav2 → simulated base | Velocity command |
+| /cmd_vel | Nav2 / teleop → simulation-only final guard | Requested velocity |
+| /cmd_vel_guarded | Guard → Gazebo differential-drive plugin | Bounded velocity, zero for stale/invalid data or nearby LiDAR returns |
 
 A conceptual ROS room-lookup service, speech pipeline, durable audit logging, guest notification channel, and multi-floor transfer are future work. The current registry is shared directly as a configuration file, not a remote service. No LLM has access to velocity commands. See [integration](docs/integration.md).
 

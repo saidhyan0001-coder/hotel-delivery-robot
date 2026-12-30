@@ -103,6 +103,11 @@ class DeliveryWorkflow:
             self.outcome = 'ESCALATED_TO_STAFF'
             self.transition('RETURNING', now)
             return
+        if event == 'navigation_timeout' and self.state in ('NAVIGATING', 'RETURNING'):
+            # No new drive while the earlier action may still be running.
+            self.outcome = 'NAVIGATION_TIMEOUT_STAFF_REQUIRED'
+            self.transition('STAFF_REQUIRED', now)
+            return
         if event == 'return_failed' and self.state == 'RETURNING':
             self.outcome = 'RETURN_FAILED_STAFF_REQUIRED'
             self.transition('STAFF_REQUIRED', now)

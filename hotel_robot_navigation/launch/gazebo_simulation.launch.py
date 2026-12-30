@@ -1,7 +1,7 @@
 import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument
+from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument, Shutdown
 from launch.conditions import IfCondition
 from launch_ros.parameter_descriptions import ParameterValue
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -131,5 +131,8 @@ def generate_launch_description():
         node_task_manager,
         node_voice_bridge,
         launch_slam,
+        Node(package='hotel_robot_hardware', executable='simulation_velocity_guard',
+             output='screen', parameters=[{'use_sim_time': use_sim_time}],
+             on_exit=[Shutdown(reason='Simulation velocity guard exited')]),
         launch_nav2
     ])

@@ -1,6 +1,7 @@
 """Optional simulation-only ROS 2 workflow. No real release device or guest messaging."""
 import json
 import math
+import time
 
 import rclpy
 from rclpy.action import ActionClient
@@ -12,6 +13,7 @@ from std_msgs.msg import String
 from hotel_robot_perception.room_verification import RoomVerifier
 from .workflow import Registry, DeliveryWorkflow
 from .intake import RequestIntake
+from .goal_watch import GoalWatch
 from hotel_robot_interfaces.srv import SubmitDelivery
 
 
@@ -25,6 +27,7 @@ class TaskNode(Node):
         self.declare_parameter('verification_timeout_s', 15.0)
         self.declare_parameter('pickup_timeout_s', 30.0)
         self.declare_parameter('maximum_retries', 1)
+        self.declare_parameter('navigation_timeout_s', 120.0)
         if not self.get_parameter('simulation_only').value or not self.get_parameter('use_sim_time').value:
             raise RuntimeError("Experimental task manager is restricted to simulation")
         self.workflow = DeliveryWorkflow(Registry.load(self.get_parameter('registry_file').value))
@@ -36,6 +39,10 @@ class TaskNode(Node):
         self.create_subscription(String, '/tag_detections', self.on_tags, 10)
         self.client = ActionClient(self, NavigateToPose, 'navigate_to_pose')
         self.create_timer(0.25, self.check_timeout)
+        from rclpy.clock import Clock, ClockType
+        self.goal_watch = GoalWatch(self.get_parameter('navigation_timeout_s').value)
+        self.goal_handle = None
+        self.create_timer(0.1, self.check_navigation_timeout, clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.verifier = None
         self.verification_started = None
         self.wait_until = None
@@ -100,25 +107,63 @@ class TaskNode(Node):
         request.pose.pose.position.y = float(y)
         request.pose.pose.orientation.z = math.sin(yaw / 2)
         request.pose.pose.orientation.w = math.cos(yaw / 2)
-        self.client.send_goal_async(request).add_done_callback(self.goal_response)
+        token = self.goal_watch.start(time.monotonic())
+        self.goal_handle = None
+        try:
+            self.client.send_goal_async(request).add_done_callback(
+                lambda future: self.goal_response(token, future))
+        except Exception as exc:
+            # No reliable outcome from dispatch; do not start another trip.
+            self.abandon_goal(token, f'Goal dispatch result unknown: {exc}')
 
-    def goal_response(self, future):
+    def goal_response(self, token, future):
         try:
             handle = future.result()
-            if not handle.accepted:
-                self.navigation_failed('Goal rejected')
-                return
-            handle.get_result_async().add_done_callback(self.goal_result)
         except Exception as exc:
-            self.navigation_failed(str(exc))
-
-    def goal_result(self, future):
+            if self.goal_watch.accepts(token):
+                self.abandon_goal(token, f'Goal response unknown: {exc}')
+            return
+        if not self.goal_watch.accepts(token):
+            # A goal accepted after timeout is not evidence of arrival.
+            # Best-effort cancel it; never dispatch a replacement automatically.
+            if handle.accepted:
+                self.cancel_goal(handle)
+            return
+        if self.goal_watch.expired(time.monotonic()) == token:
+            if handle.accepted:
+                self.goal_handle = handle
+            self.abandon_goal(token, 'Navigation action response after deadline')
+            return
+        if not handle.accepted:
+            self.goal_watch.close(token)
+            self.navigation_failed('Goal rejected')
+            return
+        self.goal_handle = handle
         try:
-            if future.result().status != GoalStatus.STATUS_SUCCEEDED:
-                self.navigation_failed('Navigation not successful')
-                return
+            handle.get_result_async().add_done_callback(
+                lambda result: self.goal_result(token, result))
         except Exception as exc:
-            self.navigation_failed(str(exc))
+            self.abandon_goal(token, str(exc))
+
+    def goal_result(self, token, future):
+        if not self.goal_watch.accepts(token):
+            return
+        if self.goal_watch.expired(time.monotonic()) == token:
+            self.abandon_goal(token, 'Navigation action result after deadline')
+            return
+        try:
+            status = future.result().status
+        except Exception as exc:
+            self.abandon_goal(token, f'Goal outcome unknown: {exc}')
+            return
+        if status not in (GoalStatus.STATUS_SUCCEEDED, GoalStatus.STATUS_ABORTED,
+                           GoalStatus.STATUS_CANCELED):
+            self.abandon_goal(token, 'Action reported a nonterminal/unknown status')
+            return
+        self.goal_watch.close(token)
+        self.goal_handle = None
+        if status != GoalStatus.STATUS_SUCCEEDED:
+            self.navigation_failed('Navigation not successful')
             return
         if self.workflow.state == 'RETURNING':
             self.workflow.event('returned', self.now())
@@ -130,6 +175,27 @@ class TaskNode(Node):
                 self.get_parameter('maximum_distance_m').value)
             self.wait_until = self.now() + self.get_parameter('verification_timeout_s').value
         self.publish()
+
+    def cancel_goal(self, handle):
+        try:
+            handle.cancel_goal_async()
+        except Exception as exc:
+            self.get_logger().error(f'Best-effort cancellation request failed: {exc}')
+
+    def abandon_goal(self, token, reason):
+        if not self.goal_watch.close(token):
+            return
+        if self.goal_handle is not None:
+            self.cancel_goal(self.goal_handle)
+        self.goal_handle = None
+        self.wait_until = None
+        self.workflow.event('navigation_timeout', self.now())
+        self.publish(f'{reason}; cancellation requested if possible; operator intervention required')
+
+    def check_navigation_timeout(self):
+        token = self.goal_watch.expired(time.monotonic())
+        if token is not None:
+            self.abandon_goal(token, 'Navigation action timed out')
 
     def navigation_failed(self, reason):
         if self.workflow.state == 'RETURNING':

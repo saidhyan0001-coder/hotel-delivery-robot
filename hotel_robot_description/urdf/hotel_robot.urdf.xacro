@@ -289,7 +289,8 @@
     <plugin name="diff_drive_controller" filename="libgazebo_ros_diff_drive.so">
       <ros>
         <namespace>/</namespace>
-        <remapping>cmd_vel:=cmd_vel</remapping>
+        <!-- All normal simulation commands pass the final guard; physical motor launch is separate. -->
+        <remapping>cmd_vel:=/cmd_vel_guarded</remapping>
         <remapping>odom:=odom</remapping>
       </ros>
       <update_rate>50</update_rate>
