@@ -22,6 +22,7 @@ setup(
     entry_points={
         'console_scripts': [
             'esp32_sensor_bridge = hotel_robot_hardware.esp32_sensor_bridge:main',
+            'simulation_velocity_guard = hotel_robot_hardware.simulation_velocity_guard:main',
             'scan_odometry = hotel_robot_hardware.scan_odometry:main',
             'four_motor_driver = hotel_robot_hardware.four_motor_driver:main',
             'motor_encoder_driver_node = hotel_robot_hardware.motor_encoder_driver_node:main',

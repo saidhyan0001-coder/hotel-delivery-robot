@@ -75,4 +75,4 @@ python3 scripts/run_guest_preview.py
 python3 -m unittest discover -s tests -v
 ```
 
-**Validation:** 28 code/configuration/HTTP tests passed. Phase 2 evidence includes an assembled prototype, teleoperated mapping, costmaps and marker decoding. Autonomous physical operation, live Vapi calls and quantitative performance remain unvalidated; the hardware launch is sensor-first and opt-in. See [technical setup](docs/quickstart.md) and [report traceability](docs/report-alignment.md).
+**Validation:** 36 code/configuration/HTTP tests passed, including opt-in simulation velocity filtering and navigation deadline logic. Phase 2 evidence includes an assembled prototype, teleoperated mapping, costmaps and marker decoding. Autonomous physical operation, live Vapi calls and quantitative performance remain unvalidated; the hardware launch is sensor-first and opt-in. See [technical setup](docs/quickstart.md), [report traceability](docs/report-alignment.md), and [Wren reference comparison](docs/wren-comparison.md).

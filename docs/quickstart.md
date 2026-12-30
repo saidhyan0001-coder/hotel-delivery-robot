@@ -33,6 +33,31 @@ ros2 launch hotel_robot_navigation gazebo_simulation.launch.py mapping_mode:=loc
 
 Initialize AMCL's pose in RViz before sending goals when using a saved map.
 
+### Simulation motion command guard
+
+The default simulation launch keeps its existing velocity route unchanged. Enable the experimental filter explicitly:
+
+```bash
+ros2 launch hotel_robot_navigation gazebo_simulation.launch.py enable_sim_guard:=true
+```
+
+In this mode, Nav2 or
+teleop publishes `/cmd_vel`; the guard alone supplies the Gazebo plugin's
+`/cmd_vel_guarded` topic. Use `/cmd_vel` when teleoperating and do not send
+commands directly to the guarded output. The filter bounds linear/angular
+speed, stops on stale or invalid scans/commands and scales speed around
+nearby LiDAR returns. The thresholds (0.12 m stop and 0.32 m slowdown
+clearance from the illustrative base) are provisional, not measured
+physical braking distances. The guard is simulation-only. It cannot see
+objects below the scan plane, catch unauthorized publishers to the output
+topic, or guarantee safety if the ROS process or simulator itself fails.
+The launch requests shutdown if the guard exits.
+
+When the guard is enabled, inspect the output with `ros2 topic echo /cmd_vel_guarded` in a simulation
+terminal; the live acceptance test is to compare the requested and guarded
+velocity before/after placing an obstacle in the scan plane and interrupting
+the LiDAR input. No real motor output is wired to this guard.
+
 ### Verification (simulation only)
 
 Use separate sourced terminals:
@@ -44,6 +69,8 @@ ros2 topic echo /map --once --qos-durability transient_local
 ros2 run tf2_ros tf2_echo map base_footprint
 ros2 lifecycle get /planner_server
 ros2 action info /navigate_to_pose
+# If enable_sim_guard:=true:
+ros2 topic info /cmd_vel_guarded -v
 ```
 
 Only after checking the map and pose, try a nearby clear waypoint in RViz using Nav2 Goal. Do not infer successful navigation from a costmap screenshot alone. Record the actual action result, time, path length and clearance. The default report-inspired lounge includes boundary walls, partition, sofas, armchairs and tables; the original simplified corridor world remains available via the world launch argument. Neither file is the exact photographed scene, so the original assets and calibration must be supplied to reproduce the report figures.
